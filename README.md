@@ -61,11 +61,15 @@ fill level inside a small battery glyph is unreadable on a large high-density sc
 
 | Colour | Battery |
 |---|---|
-| Green | above 60% |
-| Yellow | 36-60% |
-| Orange | 21-35% |
+| Green | above 80% |
+| Yellow | 51-80% |
+| Orange | 21-50% |
 | Red | 20% or less |
 | Dimmed grey | earbuds not reachable |
+
+Left click refreshes the readings. It cannot open a menu: Wayland only grants a
+grabbing popup to a window that has already received input, and a tray icon has no
+window, so everything lives in the right click menu, which Plasma draws itself.
 
 It turns red at the same moment it notifies you, and the notification names the exact
 percentage for each earbud — the earbuds' own spoken warning does not.

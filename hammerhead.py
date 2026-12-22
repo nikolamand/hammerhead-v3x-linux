@@ -39,13 +39,52 @@ GET_MIC = (0x18, 0x84, b"\x01\x02")
 GET_DND = (0x18, 0x85, b"\x01")
 GET_LINK = (0x18, 0x9A, b"\x01")
 
-# name: (preset code, ten band values in dB)
+# The ten bands are assumed to be the usual octave centres:
+#
+#   b0   b1   b2    b3    b4    b5   b6   b7   b8   b9
+#   31   62   125   250   500   1k   2k   4k   8k   16k   Hz
+#
+# Confirmed by ear on a V3 X, against flat, one half at a time: cutting b0-b4
+# takes the bass away, and lifting b5-b9 makes it brighter. So all ten bands do
+# something, whatever Razer's own app chooses to show. The exact centre of each
+# band is still an assumption; only the order is proven.
+#
+# The first three are Razer's, with their own preset codes. Everything after is
+# ours and rides on the custom code, which is the same frame "flat" uses.
+#
+# Genre presets are convention, not measurement: there is no published
+# measurement of this model (AutoEq has five other Hammerheads, not this one),
+# so these are shaped from what each kind of music leans on, plus the one thing
+# reviewers agree on about these earbuds, that the top octave is a little shy.
+#
+# name: (preset code, ten band values in dB, what it is for)
 EQ = {
-    "game": (0x01, [2, 2, 3, 4, 1, -1, 2, 3, 3, 3]),
-    "music": (0x02, [2, 2, -1, -1, -1, -1, 1, 3, 3, 3]),
-    "movie": (0x03, [3, 3, 3, -4, -4, -2, 2, 3, 3, 3]),
-    "flat": (0x1F, [0] * 10),
+    "game": (0x01, [2, 2, 3, 4, 1, -1, 2, 3, 3, 3],
+             "Razer's own. Footsteps and positional cues."),
+    "music": (0x02, [2, 2, -1, -1, -1, -1, 1, 3, 3, 3],
+              "Razer's own. Mild bass and treble lift, mids stepped back."),
+    "movie": (0x03, [3, 3, 3, -4, -4, -2, 2, 3, 3, 3],
+              "Razer's own. Big bottom and top, scooped middle."),
+    "flat": (0x1F, [0] * 10,
+             "All ten bands at 0 dB. No colouring at all."),
+    "bass": (0x1F, [4, 4, 3, 1, -1, -1, 0, 1, 2, 2],
+             "Electronic and hip hop. Weight underneath, mids out of the way."),
+    "rock": (0x1F, [3, 3, 1, -1, -1, 0, 2, 3, 2, 1],
+             "Guitars with bite, without turning cymbals into noise."),
+    "vocal": (0x1F, [-1, 0, 0, 1, 2, 3, 3, 2, 1, 1],
+              "Ballads and anything carried by a singer. Voice forward."),
+    "acoustic": (0x1F, [1, 2, 1, 0, 1, 2, 2, 2, 3, 2],
+                 "Country, folk, unplugged. Warm but clear, strings ring."),
+    "classical": (0x1F, [0, 1, 1, 0, 0, 1, 1, 1, 2, 2],
+                  "Orchestral. Nearly flat on purpose, a little air on top."),
+    "jazz": (0x1F, [2, 2, 1, 0, 1, 1, 1, 1, 2, 1],
+             "Warm low mids, smooth top, nothing sharp."),
+    "podcast": (0x1F, [-3, -3, -2, 0, 2, 3, 3, 2, 1, 0],
+                "Speech. Rumble cut hard, presence lifted."),
 }
+
+# Razer's own, as opposed to the ones added here.
+EQ_RAZER = ("game", "music", "movie", "flat")
 EQ_CUSTOM = 0x1F
 EQ_LIMIT = 4  # largest value seen in Razer's own presets
 SLEEP_MINUTES = (5, 15, 30, 45, 60)
@@ -320,7 +359,7 @@ def cmd_eq(args):
     else:
         if args.bands:
             raise Error("only 'custom' takes band numbers")
-        code, bands = EQ[args.preset]
+        code, bands, _ = EQ[args.preset]
     with Earbuds(find().path) as buds:
         buds.change((0x18, 0x00, bytes([1, 1, 0, code])))
         buds.ask((0x18, 0x01, bytes([1, 1] + [band_byte(b) for b in bands])))
